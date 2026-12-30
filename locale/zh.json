@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Dify 工作流",
+    "description": "面向 DeepSeek Harness 的 Dify 风格可视化工作流编辑器与运行器。在会话顶部点击“工作流”按钮打开：在画布上用开始、LLM、代码、HTTP 请求、条件分支和结束节点搭建 DAG，保存、校验并填入 JSON 输入运行。也可以让智能体通过 dify_workflow 工具或 /dify 命令列出、查看、校验、运行已保存的工作流。工作流以 JSON 形式保存在当前 DSH 配置档案的 dify-workflows/workflows.json。LLM 节点可以从内置的 API 密钥仓库选择 Key，按 OpenAI 兼容或 Anthropic 协议直接调用模型（仓库保存在同目录 repository.json，密钥仅显示掩码），或使用当前会话的模型提供方启动子智能体；HTTP 请求由 DSH 宿主进程发出，代码节点在宿主进程的 Node vm 沙箱里执行 JavaScript，请把已保存的工作流视为可信的本地文件。运行工作流需要存在活动会话。"
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Dify workflow studio",
+    "description": "Dify-style visual workflow editor and runner for DeepSeek Harness. Open it from the Workflows button in a session header: build a DAG of Start, LLM, Code, HTTP request, If/else and End nodes on a canvas, then save, validate and run it with JSON inputs. The agent can also list, inspect, validate or run stored workflows through the dify_workflow tool or the /dify command. Workflows are saved as JSON under the active DSH profile at dify-workflows/workflows.json. LLM nodes can use a key from the built-in API key repository to call a model directly (OpenAI-compatible or Anthropic protocol; repository stored at repository.json, keys shown only as masks), or start a subagent through the session's current provider/model. HTTP request nodes send requests from the DSH host process, and Code nodes execute JavaScript in a Node vm sandbox inside that host process; treat stored workflows as trusted local files. Running a workflow requires an active session."
+  }
+}

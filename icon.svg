@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="Dify workflow studio">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f46e5"/>
+      <stop offset="1" stop-color="#0ea5e9"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="28" fill="url(#bg)"/>
+  <g stroke="#ffffff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M39 40H52"/>
+    <path d="M82 40H84"/>
+    <path d="M100 56V70Q100 90 82 90"/>
+    <circle cx="30" cy="40" r="9" fill="#ffffff" stroke="none"/>
+    <rect x="52" y="26" width="30" height="28" rx="8" fill="#ffffff" stroke="none"/>
+    <path d="M100 24L116 40L100 56L84 40Z" fill="#ffffff" stroke="none"/>
+    <rect x="52" y="78" width="30" height="24" rx="8" fill="#ffffff" stroke="none"/>
+  </g>
+</svg>

@@ -1,0 +1,4 @@
+- insert:
+    - id: dify-workflow
+      name: dsh-dify-workflow
+      config: {}
