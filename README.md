@@ -1,5 +1,7 @@
 # Dify workflow studio for DeepSeek Harness
 
+纯 dsh 自主生成的仿 Dify 工作流插件。
+
 A Dify-inspired workflow plugin for DeepSeek Harness (DSH). It adds a visual workflow studio in the Web GUI, an agent tool (`dify_workflow`), and a `/dify` session command for building and running DAG workflows.
 
 ## Features
