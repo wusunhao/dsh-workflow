@@ -8,6 +8,10 @@ A Dify-inspired workflow plugin for DeepSeek Harness (DSH). It adds a visual wor
 
 Current release: **v1.0.0** (2026-12-31). `package.json` is the source of truth; the host returns the version in the `list` and `catalog` RPC responses, and the studio title bar displays it (for example `Dify 工作流 v1.0.0`).
 
+## Installation
+
+The package is published on npm as [`dsh-dify-workflow`](https://www.npmjs.com/package/dsh-dify-workflow). Install it through the DSH plugin manager, or clone this repository and install the local package directory.
+
 ## Features
 
 - **Visual studio** — open it from the **Workflows / 工作流** button in a session header. The studio shows a canvas (center), a node palette and workflow list (left), and a node inspector (right). The window is non-modal, draggable and rendered above every DSH web layer (it portals to `document.body` with a z-index higher than the DSH title/menu bar). Its title bar has a **Fullscreen / 全屏** button: in fullscreen the studio covers the whole window and the OS-drawn caption buttons (minimize/maximize/close) disappear, because those native buttons are always above web content. Esc no longer closes the studio while fullscreen; it exits fullscreen first.
@@ -67,6 +71,10 @@ Condition operators: `is`, `is_not`, `contains`, `not_contains`, `start_with`, `
 ## 版本
 
 当前版本：**v1.0.0**（2026-12-31）。版本号以 `package.json` 为准，宿主在 `list`、`catalog` RPC 响应中返回，工作室标题栏会显示（例如 `Dify 工作流 v1.0.0`）。
+
+## 安装
+
+本插件已发布到 npm：[`dsh-dify-workflow`](https://www.npmjs.com/package/dsh-dify-workflow)。可通过 DSH 插件管理器安装，或克隆本仓库后直接安装本地包目录。
 
 ## 快速上手
 

@@ -1,8 +1,27 @@
 {
   "name": "dsh-dify-workflow",
   "version": "1.0.0",
-  "private": true,
   "description": "Dify-style visual workflow editor and runner for DeepSeek Harness.",
+  "license": "MIT",
+  "author": "wusunhao",
+  "homepage": "https://github.com/wusunhao/dsh-workflow#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wusunhao/dsh-workflow.git"
+  },
+  "bugs": {
+    "url": "https://github.com/wusunhao/dsh-workflow/issues"
+  },
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "dify",
+    "workflow",
+    "workflow-editor",
+    "dag"
+  ],
   "type": "module",
   "exports": {
     ".": "./index.js",
@@ -33,5 +52,12 @@
     "locale/*.json",
     "icon.svg",
     "README.md"
-  ]
+  ],
+  "scripts": {
+    "test": "node test/engine.test.mjs && node test/repository.test.mjs && node test/rpc.test.mjs"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  }
 }
