@@ -1,4 +1,5 @@
 // Host half of dsh-dify-workflow: agent tool, /dify command, and RPC for the UI.
+import { readFileSync } from 'node:fs'
 import {
   VALID_OPERATORS,
   executeWorkflow,
@@ -32,6 +33,13 @@ const RPC_ENDPOINTS = [
 ]
 const RPC_CATALOG_TTL_MS = 60_000
 const OPERATOR_LIST = VALID_OPERATORS.join(', ')
+const PLUGIN_VERSION = (() => {
+  try {
+    const manifest = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+    if (typeof manifest.version === 'string' && manifest.version !== '') return manifest.version
+  } catch { /* fall through */ }
+  return '0.0.0'
+})()
 
 const WORKFLOW_FORMAT_DOC = `A workflow is a DAG JSON object:
 { "id"?: string, "name": string, "description"?: string,
@@ -295,9 +303,9 @@ export function apply(ctx) {
       const data = payload && typeof payload === 'object' ? payload : {}
       switch (endpoint) {
         case 'list':
-          return ok({ workflows: listWorkflows() })
+          return ok({ version: PLUGIN_VERSION, workflows: listWorkflows() })
         case 'catalog':
-          return ok(await catalog())
+          return ok({ version: PLUGIN_VERSION, ...(await catalog()) })
         case 'get': {
           const workflow = getWorkflow(String(data.id ?? ''))
           if (!workflow) return fail('not-found', `Workflow "${String(data.id ?? '')}" was not found`)

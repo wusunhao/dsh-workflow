@@ -1,6 +1,6 @@
 {
   "name": "dsh-dify-workflow",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Dify-style visual workflow editor and runner for DeepSeek Harness.",
   "type": "module",

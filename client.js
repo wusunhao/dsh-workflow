@@ -677,6 +677,7 @@ window.__ModuleLoader__.load({
       const [view, setView] = React.useState('workflow')
       const [repoEntries, setRepoEntries] = React.useState([])
       const [addModel, setAddModel] = React.useState(null)
+      const [serverVersion, setServerVersion] = React.useState('')
 
       const loadedCatalogRef = React.useRef(false)
       const panelRef = React.useRef(null)
@@ -699,13 +700,17 @@ window.__ModuleLoader__.load({
         setLoading(true)
         const listPromise = callRpc('list', {}).then((res) => {
           const list = res && Array.isArray(res.workflows) ? res.workflows : []
-          if (!dead) setWorkflows(list)
+          if (!dead) {
+            if (res && typeof res.version === 'string' && res.version !== '') setServerVersion(res.version)
+            setWorkflows(list)
+          }
           return list
         })
         const catalogPromise = loadedCatalogRef.current
           ? Promise.resolve(null)
           : callRpc('catalog', {}).then((cat) => {
               if (!dead) {
+                if (cat && typeof cat.version === 'string' && cat.version !== '') setServerVersion(cat.version)
                 setCatalog(cat && Array.isArray(cat.providers) ? { providers: cat.providers } : { providers: [] })
                 loadedCatalogRef.current = true
               }
@@ -1716,7 +1721,7 @@ window.__ModuleLoader__.load({
           },
         },
           h('span', { style: { color: 'var(--dsw-alias-label-tertiary,#8a8f98)', fontSize: 14, letterSpacing: 1, lineHeight: 1 } }, '⋮⋮'),
-          h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600 } }, FlowIcon(), t('title')),
+          h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 14, fontWeight: 600 } }, FlowIcon(), t('title'), serverVersion ? h('span', { style: { fontSize: 12, fontWeight: 500, color: 'var(--dsw-alias-label-tertiary,#8a8f98)' } }, 'v' + serverVersion) : null),
           h('span', { style: { flex: 1 } }),
           h('button', {
             type: 'button', className: 'dwf-btn dwf-btn-ghost',

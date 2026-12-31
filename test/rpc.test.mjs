@@ -1,6 +1,11 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { apply } from '../index.js'
+
+const packageVersion = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
 
 function setup() {
   const routes = new Map()
@@ -97,4 +102,40 @@ test('an exact route rejects a mismatched method or envelope', async () => {
     body: '{}',
   }))
   assert.equal(badContent.status, 415)
+})
+
+test('list and catalog RPC responses report the package version', async () => {
+  const previousProfile = process.env.DSH_PROFILE_DIR
+  const dir = mkdtempSync(join(tmpdir(), 'dify-workflow-rpc-'))
+  process.env.DSH_PROFILE_DIR = dir
+  try {
+    const { routes } = setup()
+    const call = async (endpoint) => {
+      const route = routes.get(`/api/dify-workflow/${endpoint}`)
+      const response = await route.fetch(new Request(`http://localhost/api/dify-workflow/${endpoint}`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          type: 'client-request',
+          rpcId: `rpc-${endpoint}`,
+          method: `dify-workflow/${endpoint}`,
+          payload: {},
+        }),
+      }))
+      assert.equal(response.status, 200)
+      return response.json()
+    }
+    const list = await call('list')
+    assert.equal(list.result.ok, true)
+    assert.equal(list.result.value.version, packageVersion)
+    assert.ok(Array.isArray(list.result.value.workflows))
+    const catalog = await call('catalog')
+    assert.equal(catalog.result.ok, true)
+    assert.equal(catalog.result.value.version, packageVersion)
+    assert.ok(Array.isArray(catalog.result.value.providers))
+  } finally {
+    if (previousProfile === undefined) delete process.env.DSH_PROFILE_DIR
+    else process.env.DSH_PROFILE_DIR = previousProfile
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
