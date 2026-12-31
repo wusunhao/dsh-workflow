@@ -25,11 +25,17 @@ import {
   repoFile,
   saveRepoEntry,
 } from './repository.js'
+import {
+  listWorkspace,
+  readWorkspaceFile,
+  resolveWorkspaceRoot,
+} from './workspace.js'
 
 const RPC_PREFIX = 'dify-workflow/'
 const RPC_ENDPOINTS = [
   'list', 'catalog', 'get', 'save', 'delete', 'validate', 'run',
   'repo/list', 'repo/save', 'repo/delete', 'repo/refresh', 'repo/available', 'repo/add-model',
+  'workspace/list', 'workspace/read',
 ]
 const RPC_CATALOG_TTL_MS = 60_000
 const OPERATOR_LIST = VALID_OPERATORS.join(', ')
@@ -298,6 +304,16 @@ export function apply(ctx) {
   // ---- Client RPC routes (authenticated /api exact routes) -----------------
   const ok = (value) => ({ ok: true, value })
   const fail = (code, message, details = {}) => ({ ok: false, error: { code, message, details } })
+  const WORKSPACE_ERROR_CODES = new Set([
+    'no-workspace', 'invalid-path', 'forbidden', 'not-found',
+    'not-directory', 'not-file', 'too-large', 'binary',
+  ])
+  const workspaceFailure = (error) => {
+    const code = error && typeof error.code === 'string' && WORKSPACE_ERROR_CODES.has(error.code)
+      ? error.code
+      : 'workspace-error'
+    return fail(code, error instanceof Error ? error.message : String(error))
+  }
   const rpcHandler = async (endpoint, payload, signal) => {
     try {
       const data = payload && typeof payload === 'object' ? payload : {}
@@ -356,6 +372,24 @@ export function apply(ctx) {
         case 'repo/add-model': {
           const modelId = String(data.modelId ?? '').trim()
           return ok({ entry: publicRepoEntry(await addRepoModel(String(data.id ?? ''), modelId, signal)) })
+        }
+        case 'workspace/list': {
+          const root = resolveWorkspaceRoot(ctx, String(data.sessionId ?? ''))
+          if (!root) return fail('no-workspace', 'No allowed workspace is available for this session')
+          try {
+            return ok(listWorkspace(root, typeof data.path === 'string' ? data.path : ''))
+          } catch (error) {
+            return workspaceFailure(error)
+          }
+        }
+        case 'workspace/read': {
+          const root = resolveWorkspaceRoot(ctx, String(data.sessionId ?? ''))
+          if (!root) return fail('no-workspace', 'No allowed workspace is available for this session')
+          try {
+            return ok(readWorkspaceFile(root, typeof data.path === 'string' ? data.path : ''))
+          } catch (error) {
+            return workspaceFailure(error)
+          }
         }
         default:
           return fail('unknown-endpoint', `Unknown endpoint "${endpoint}"`)

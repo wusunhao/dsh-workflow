@@ -71,6 +71,13 @@ window.__ModuleLoader__.load({
       addModelSearching: '检索中…',
       outputVar: '输出字段名', templateHint: '模板: {{输入名}} 或 {{nodeId.字段}}',
       code: '代码（return 一个对象）', codeHint: '可用变量: inputs, nodes, JSON, Math, Date；同步函数体，需 return 一个对象。',
+      workspaceImport: '导入代码文件', workspacePickTitle: '从允许工作区导入代码',
+      workspaceRoot: '当前工作区', workspaceUp: '上一级', workspaceRefresh: '刷新',
+      workspaceEmpty: '此目录下没有文件', workspaceTruncated: '目录内容过多，仅显示前 {count} 项',
+      workspaceSelectFile: '点击文件即可导入', workspaceCancel: '取消', workspaceImporting: '读取中…',
+      workspaceImported: '已导入 {name}', workspaceFromFile: '从工作区导入', workspaceSource: '来源',
+      workspaceHint: '仅可导入当前会话允许工作区内的文本代码文件（≤ 512 KB）。',
+      workspaceImportFailed: '导入失败', workspaceAsNode: '导入为代码节点',
       url: 'URL', method: '方法', headers: '请求头 (JSON)', params: '查询参数 (JSON)', body: '请求体', timeout: '超时 (ms)',
       inputPort: '输入端口', outputPort: '输出端口', remove: '移除',
       'type.start': '开始', 'type.llm': 'LLM', 'type.code': '代码',
@@ -132,6 +139,13 @@ window.__ModuleLoader__.load({
       addModelSearching: 'Searching…',
       outputVar: 'Output field', templateHint: 'Templates: {{input}} or {{nodeId.field}}',
       code: 'Code (return an object)', codeHint: 'Available: inputs, nodes, JSON, Math, Date; synchronous function body; return an object.',
+      workspaceImport: 'Import code file', workspacePickTitle: 'Import code from allowed workspace',
+      workspaceRoot: 'Workspace', workspaceUp: 'Up', workspaceRefresh: 'Refresh',
+      workspaceEmpty: 'No files in this folder', workspaceTruncated: 'Too many entries; showing the first {count}',
+      workspaceSelectFile: 'Click a file to import', workspaceCancel: 'Cancel', workspaceImporting: 'Reading…',
+      workspaceImported: 'Imported {name}', workspaceFromFile: 'Import from workspace', workspaceSource: 'Source',
+      workspaceHint: 'Only text code files inside the allowed workspace of this session can be imported (max 512 KB).',
+      workspaceImportFailed: 'Import failed', workspaceAsNode: 'Import as code node',
       url: 'URL', method: 'Method', headers: 'Headers (JSON)', params: 'Query params (JSON)', body: 'Body', timeout: 'Timeout (ms)',
       inputPort: 'Input port', outputPort: 'Output port', remove: 'Remove',
       'type.start': 'Start', 'type.llm': 'LLM', 'type.code': 'Code',
@@ -655,10 +669,116 @@ window.__ModuleLoader__.load({
       }, (props.options || []).map((option) => h('option', { key: option.value, value: option.value }, option.label)))
     }
 
+    // ---- workspace file picker ----------------------------------------------
+    function WorkspacePicker(props) {
+      const { picker, t, onClose, onNavigate, onRefresh, onPick } = props
+      const entries = picker.entries || []
+      const importing = !!picker.importing
+      const parentPath = picker.path ? picker.path.split('/').slice(0, -1).join('/') : ''
+      return h('div', {
+        style: {
+          position: 'absolute', inset: 0, zIndex: 20, background: 'rgba(0,0,0,.35)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16,
+        },
+        onMouseDown: (e) => { if (e.target === e.currentTarget && !importing) onClose() },
+      },
+        h('div', {
+          style: {
+            width: 'min(640px, 96%)', maxHeight: '88%', display: 'flex', flexDirection: 'column',
+            background: 'var(--dsw-alias-bg-base,#fff)', color: 'var(--dsw-alias-label-primary,#111)',
+            borderRadius: 10, border: '1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.35))',
+            boxShadow: '0 18px 60px rgba(0,0,0,.45)', overflow: 'hidden',
+          },
+        },
+          h('div', {
+            style: {
+              display: 'flex', alignItems: 'center', gap: 8, padding: '10px 14px',
+              borderBottom: '1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.3))',
+            },
+          },
+            h('div', { style: { fontSize: 13, fontWeight: 600 } }, t('workspacePickTitle')),
+            h('span', { style: { flex: 1 } }),
+            h('button', { type: 'button', className: 'dwf-btn dwf-btn-ghost', disabled: importing, onClick: onClose }, t('workspaceCancel'))
+          ),
+          h('div', { style: { padding: '8px 14px 4px', fontSize: 11, color: 'var(--dsw-alias-label-secondary,inherit)' } }, t('workspaceHint')),
+          h('div', { style: { display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', flexWrap: 'wrap' } },
+            h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary,inherit)', wordBreak: 'break-all' } }, t('workspaceRoot') + ': ' + (picker.root || '-')),
+            h('span', { style: { flex: 1 } }),
+            h('button', {
+              type: 'button', className: 'dwf-btn', disabled: importing || picker.loading || !picker.path,
+              onClick: () => onNavigate(parentPath),
+            }, t('workspaceUp')),
+            h('button', {
+              type: 'button', className: 'dwf-btn', disabled: importing || picker.loading,
+              onClick: onRefresh,
+            }, t('workspaceRefresh'))
+          ),
+          h('div', {
+            style: {
+              padding: '2px 14px 6px', fontSize: 12, wordBreak: 'break-all',
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+              color: 'var(--dsw-alias-label-secondary,inherit)',
+            },
+          }, picker.path ? '/' + picker.path : '/'),
+          picker.error ? h('div', {
+            style: { padding: '6px 14px', fontSize: 12, whiteSpace: 'pre-wrap', color: 'var(--dsw-alias-state-error-primary,#d64545)' },
+          }, picker.error) : null,
+          h('div', {
+            className: 'dwf-scroll',
+            style: {
+              flex: 1, minHeight: 100, maxHeight: 380, overflow: 'auto',
+              borderTop: '1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.2))',
+              borderBottom: '1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.2))',
+            },
+          },
+            picker.loading
+              ? h('div', { style: { padding: 16, fontSize: 12, color: 'var(--dsw-alias-label-secondary,inherit)' } }, t('loading'))
+              : entries.length === 0
+                ? h('div', { style: { padding: 16, fontSize: 12, color: 'var(--dsw-alias-label-secondary,inherit)' } }, t('workspaceEmpty'))
+                : entries.map((entry) => h('button', {
+                  key: entry.path,
+                  type: 'button',
+                  disabled: importing,
+                  title: entry.path,
+                  onClick: () => { if (entry.type === 'directory') onNavigate(entry.path); else void onPick(entry) },
+                  style: {
+                    width: '100%', display: 'flex', alignItems: 'center', gap: 8, padding: '7px 14px',
+                    border: 'none', borderBottom: '1px solid var(--dsw-alias-border-l1,rgba(127,127,127,.12))',
+                    background: 'transparent', color: 'inherit', textAlign: 'left', cursor: 'pointer', fontSize: 12,
+                  },
+                },
+                  h('span', { style: { width: 16, textAlign: 'center', color: 'var(--dsw-alias-label-tertiary,inherit)' } }, entry.type === 'directory' ? '▸' : '¶'),
+                  h('span', {
+                    style: {
+                      flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                      fontFamily: entry.type === 'file' ? 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' : undefined,
+                    },
+                  }, entry.name + (entry.type === 'directory' ? '/' : '')),
+                  entry.type === 'file' && typeof entry.size === 'number'
+                    ? h('span', { style: { fontSize: 10, color: 'var(--dsw-alias-label-tertiary,inherit)' } }, String(entry.size) + ' B') : null,
+                  picker.importing === entry.path
+                    ? h('span', { style: { fontSize: 10, color: 'var(--dsw-alias-label-secondary,inherit)' } }, t('workspaceImporting')) : null
+                ))
+          ),
+          h('div', {
+            style: {
+              padding: '8px 14px', fontSize: 11, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap',
+              color: 'var(--dsw-alias-label-secondary,inherit)',
+            },
+          },
+            picker.truncated ? h('span', { style: { color: 'var(--dsw-alias-state-error-primary,#d64545)' } }, fmt(t, 'workspaceTruncated', { count: entries.length })) : null,
+            h('span', { style: { flex: 1 } }),
+            h('span', null, t('workspaceSelectFile'))
+          )
+        )
+      )
+    }
+
     // ---- main studio --------------------------------------------------------
     function Studio(props) {
       const open = !!props.open
       const t = props.t || runtime.t || ((k) => k)
+      const sessionId = props.sessionId || ''
       const [workflows, setWorkflows] = React.useState([])
       const [catalog, setCatalog] = React.useState({ providers: [] })
       const [current, setCurrent] = React.useState(null)
@@ -678,6 +798,7 @@ window.__ModuleLoader__.load({
       const [repoEntries, setRepoEntries] = React.useState([])
       const [addModel, setAddModel] = React.useState(null)
       const [serverVersion, setServerVersion] = React.useState('')
+      const [workspacePicker, setWorkspacePicker] = React.useState(null)
 
       const loadedCatalogRef = React.useRef(false)
       const panelRef = React.useRef(null)
@@ -690,8 +811,11 @@ window.__ModuleLoader__.load({
       const fileRef = React.useRef(null)
       const pendingRef = React.useRef(null)
       const currentRef = React.useRef(null)
+      const workspacePickerRef = React.useRef(null)
+      const workspaceSeqRef = React.useRef(0)
       pendingRef.current = pending
       currentRef.current = current
+      workspacePickerRef.current = workspacePicker
 
       // load workflows + catalog whenever the panel opens
       React.useEffect(() => {
@@ -749,6 +873,11 @@ window.__ModuleLoader__.load({
           // In fullscreen, Esc should first leave fullscreen (handled by the browser),
           // not close the studio.
           if (typeof document !== 'undefined' && panelRef.current && document.fullscreenElement === panelRef.current) return
+          if (workspacePickerRef.current) {
+            workspaceSeqRef.current += 1
+            setWorkspacePicker(null)
+            return
+          }
           if (pendingRef.current) {
             setPending(null)
             return
@@ -774,6 +903,8 @@ window.__ModuleLoader__.load({
       // Leaving the studio (close button / header toggle) must also leave fullscreen.
       React.useEffect(() => {
         if (open) return
+        workspaceSeqRef.current += 1
+        setWorkspacePicker(null)
         if (typeof document !== 'undefined' && panelRef.current && document.fullscreenElement === panelRef.current && typeof document.exitFullscreen === 'function') {
           document.exitFullscreen().catch(() => {})
         }
@@ -942,7 +1073,7 @@ window.__ModuleLoader__.load({
           if (node) mutator(node)
         })
       }
-      const addNode = (type) => {
+      const addNode = (type, initial) => {
         if (!current) return
         const base = type === 'http-request' ? 'http' : type === 'if-else' ? 'if' : type
         const id = uniqueNodeId(base, current)
@@ -953,13 +1084,76 @@ window.__ModuleLoader__.load({
         const node = {
           id,
           type,
-          title: typeLabel(t, type),
+          title: initial && typeof initial.title === 'string' && initial.title !== '' ? initial.title : typeLabel(t, type),
           x: Math.round(scrollLeft + 80 + (count % 4) * 240),
           y: Math.round(scrollTop + 60 + Math.floor(count / 4) * 110),
-          data: defaultNodeData(type),
+          data: Object.assign(defaultNodeData(type), initial && initial.data ? initial.data : {}),
         }
         update((wf) => { wf.nodes.push(node) })
         setSelectedId(id)
+      }
+
+      // ---- import code files from the session's allowed workspace ----------
+      const closeWorkspacePicker = () => {
+        workspaceSeqRef.current += 1
+        setWorkspacePicker(null)
+      }
+      const loadWorkspace = async (target, nextPath) => {
+        const seq = ++workspaceSeqRef.current
+        setWorkspacePicker((prev) => prev ? Object.assign({}, prev, {
+          target, path: nextPath, entries: [], loading: true, error: '', importing: '',
+        }) : prev)
+        try {
+          const res = await callRpc('workspace/list', { sessionId, path: nextPath })
+          if (workspaceSeqRef.current !== seq) return
+          setWorkspacePicker((prev) => prev ? Object.assign({}, prev, {
+            root: res && typeof res.root === 'string' ? res.root : '',
+            path: res && typeof res.path === 'string' ? res.path : nextPath,
+            entries: res && Array.isArray(res.entries) ? res.entries : [],
+            truncated: !!(res && res.truncated),
+            loading: false, error: '',
+          }) : prev)
+        } catch (error) {
+          if (workspaceSeqRef.current !== seq) return
+          setWorkspacePicker((prev) => prev ? Object.assign({}, prev, {
+            loading: false, entries: [], error: msg(error),
+          }) : prev)
+        }
+      }
+      const openWorkspacePicker = (target) => {
+        if (!target) return
+        setWorkspacePicker({
+          target, path: '', root: '', entries: [], loading: true, error: '', importing: '', truncated: false,
+        })
+        void loadWorkspace(target, '')
+      }
+      const importWorkspaceFile = async (entry) => {
+        const picker = workspacePickerRef.current
+        if (!picker || !entry || entry.type !== 'file') return
+        const target = picker.target
+        setWorkspacePicker((prev) => prev ? Object.assign({}, prev, { importing: entry.path, error: '' }) : prev)
+        try {
+          const res = await callRpc('workspace/read', { sessionId, path: entry.path })
+          const content = res && typeof res.content === 'string' ? res.content : ''
+          const name = res && typeof res.name === 'string' && res.name !== '' ? res.name : entry.name
+          const filePath = res && typeof res.path === 'string' ? res.path : entry.path
+          if (target && target.kind === 'node') {
+            const workflow = currentRef.current
+            if (!workflow || !Array.isArray(workflow.nodes) || !workflow.nodes.some((node) => node.id === target.nodeId)) {
+              throw new Error('The target node no longer exists')
+            }
+            patchData(target.nodeId, { code: content, sourceFile: filePath })
+            setSelectedId(target.nodeId)
+          } else {
+            if (!currentRef.current) throw new Error('Open or create a workflow first')
+            addNode('code', { title: name, data: { code: content, sourceFile: filePath } })
+          }
+          setStatus({ kind: 'ok', text: fmt(t, 'workspaceImported', { name }) })
+          closeWorkspacePicker()
+        } catch (error) {
+          setWorkspacePicker((prev) => prev ? Object.assign({}, prev, { importing: '', error: msg(error) }) : prev)
+          setStatus({ kind: 'error', text: fmt(t, 'workspaceImportFailed') + ': ' + msg(error) })
+        }
       }
       const deleteNode = (nodeId) => {
         update((wf) => {
@@ -1337,6 +1531,18 @@ window.__ModuleLoader__.load({
         if (node.type === 'code') {
           return h('div', null,
             h(Field, { label: t('code') }, h(TextArea, { rows: 14, mono: true, value: data.code || '', onChange: (value) => patchData(nodeId, { code: value }) })),
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 } },
+              h('button', {
+                type: 'button', className: 'dwf-btn',
+                onClick: () => openWorkspacePicker({ kind: 'node', nodeId }),
+              }, t('workspaceFromFile')),
+              data.sourceFile ? h('span', {
+                style: {
+                  fontSize: 11, color: 'var(--dsw-alias-label-secondary,rgba(127,127,127,.95))', wordBreak: 'break-all',
+                  fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+                },
+              }, t('workspaceSource') + ': ' + String(data.sourceFile)) : null
+            ),
             h('div', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary,rgba(127,127,127,.95))', lineHeight: '16px' } }, t('codeHint'))
           )
         }
@@ -1680,7 +1886,12 @@ window.__ModuleLoader__.load({
             h('span', { style: { fontSize: 11, color: 'var(--dsw-alias-label-secondary,inherit)' } }, t('addNode') + ':'),
             NODE_TYPES.map((type) => h('button', {
               key: type, type: 'button', className: 'dwf-btn', onClick: () => addNode(type),
-            }, typeLabel(t, type)))
+            }, typeLabel(t, type))),
+            h('span', { style: { borderLeft: '1px solid var(--dsw-alias-border-l2,rgba(127,127,127,.3))', height: 18, margin: '0 2px' } }),
+            h('button', {
+              type: 'button', className: 'dwf-btn', disabled: busy,
+              onClick: () => openWorkspacePicker({ kind: 'new' }),
+            }, t('workspaceImport'))
           ),
           h('div', { style: { padding: '0 10px 6px', fontSize: 11, color: pending ? 'var(--dsw-alias-state-business-primary,#3b6fe0)' : 'var(--dsw-alias-label-secondary,rgba(127,127,127,.95))' } },
             pending ? t('connecting') : t('connectHint')
@@ -1751,7 +1962,15 @@ window.__ModuleLoader__.load({
                 }, t('inspector')),
                 renderInspector()
               )
-            )
+            ),
+        workspacePicker ? h(WorkspacePicker, {
+          picker: workspacePicker,
+          t,
+          onClose: closeWorkspacePicker,
+          onNavigate: (nextPath) => { void loadWorkspace(workspacePicker.target, nextPath) },
+          onRefresh: () => { void loadWorkspace(workspacePicker.target, workspacePicker.path) },
+          onPick: (entry) => { void importWorkspaceFile(entry) },
+        }) : null
       )
       // Portal to <body> so the window sits above every DSH layer, including
       // the Windows caption menu (fixed, z-index 1100) and the frame overlay layer.
@@ -1761,7 +1980,7 @@ window.__ModuleLoader__.load({
 
     function ShellOverlay(props) {
       const state = useStore(uiStore)
-      return h(Studio, { open: state.open, t: props.t })
+      return h(Studio, { open: state.open, sessionId: state.sessionId, t: props.t })
     }
 
     function apply(ctx) {

@@ -48,13 +48,14 @@
     "engine.js",
     "store.js",
     "repository.js",
+    "workspace.js",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
     "README.md"
   ],
   "scripts": {
-    "test": "node test/engine.test.mjs && node test/repository.test.mjs && node test/rpc.test.mjs"
+    "test": "node test/engine.test.mjs && node test/repository.test.mjs && node test/rpc.test.mjs && node test/workspace.test.mjs"
   },
   "publishConfig": {
     "registry": "https://registry.npmjs.org/",
